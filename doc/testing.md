@@ -10,7 +10,7 @@ How markdown is tested, the command that runs each kind of test locally, and the
 | Property-based tests | `contract_test.go` (`TestProperty*`) | `go test -run TestProperty .` | `unit_test.yml` |
 | Metamorphic tests | `contract_test.go` (`TestMetamorphic*`) | `go test -run TestMetamorphic .` | `unit_test.yml` |
 | Fuzzing | `Fuzz*` in `contract_test.go`, `markdown_test.go`, `testdata/fuzz/` | `go test -run '^$' -fuzz '^FuzzEscapeTableCell$' -fuzztime 1m .` | `fuzz.yml` (seed corpus on every run, real fuzzing on the schedule) |
-| Mutation testing | `.github/workflows/mutation.yml` | `gremlins unleash --workers 2 --exclude-files '^doc/' .` | `mutation.yml` (lines a pull request changes; every package weekly) |
+| Mutation testing | `.github/workflows/mutation.yml` | `gomagi run $(go list ./... \| grep -v /doc/)` | `mutation.yml` (every package, on pull requests that change Go code and weekly) |
 | Mermaid render check | `scripts/mermaid-check` | `make render-check` | `doc_render.yml` |
 
 ## Parsing the output back
@@ -30,10 +30,11 @@ The properties use [rapid](https://pkg.go.dev/pgregory.net/rapid) and goldmark a
 
 ## Mutation testing
 
-[gremlins](https://github.com/go-gremlins/gremlins) v0.6.0 changes one expression at a time and checks that a test fails. A pull request mutates only the lines it changes; the weekly run mutates every package.
+[gomagi](https://github.com/nao1215/gomagi) changes one expression at a time and checks that a test fails. It mutates every package on each pull request that changes Go code and weekly; install it with `go install github.com/nao1215/gomagi/cmd/gomagi@latest`. The 2026-11-19 row is the last gremlins v0.6.0 run.
 
-| Date | Killed | Lived | Not covered | Efficacy (killed / (killed + lived)) |
+| Date | Killed | Lived | Not covered | Score (killed / (killed + lived)) |
 |---|---|---|---|---|
 | 2026-11-19 | 889 | 79 | 109 | 91.84% |
+| 2026-12-01 | 1019 | 95 | 18 | 91.47% |
 
-The sample programs under `doc/` are excluded. The not-covered mutants are mostly in the mermaid builders (79) and `internal/` (22); the lived ones cluster in `markdown.go` (14), `mermaid/venn` (7), `mermaid/xychart` and `internal/golden` (6 each). The CI job does not gate on the score; a drop below the recorded value is a reason to look at the new lived mutants.
+The sample programs under `doc/` are excluded; `internal/buildertest`, which has no tests of its own, holds 9 of the 18 not-covered mutants. The CI job does not gate on the score; a drop below the recorded value is a reason to look at the new lived mutants.
