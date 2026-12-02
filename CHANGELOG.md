@@ -1,5 +1,9 @@
 ## Unreleased
 
+## [v1.2.0](https://github.com/nao1215/markdown/compare/v1.1.3...v1.2.0) (2026-12-02)
+
+This release adds one opt-in option, `WithUnixLineEndings`. Documents built without it are byte for byte the same as in v1.1.3, and no exported symbol changes.
+
 ### Added
 
 * `WithUnixLineEndings`, an option for `NewMarkdown` that makes `String` and `Build` end every line with `\n` on every platform, including any `\r\n` the caller passed in. Without it the output is unchanged: `\r\n` on Windows, `\n` elsewhere.
