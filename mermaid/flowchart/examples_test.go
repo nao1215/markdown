@@ -496,6 +496,31 @@ func ExampleFlowchart_String() {
 	// ```
 }
 
+// ExampleFlowchart_String_linkText builds a diagram only to embed it in a
+// markdown document, so the flowchart writes to io.Discard and String returns
+// its source. Link text is written inside quotes, which lets it hold "|", the
+// character that otherwise ends a link label; a double quote in a node label is
+// written as #quot;, which mermaid draws as the quote.
+func ExampleFlowchart_String_linkText() {
+	diagram := flowchart.NewFlowchart(io.Discard, flowchart.WithOrientalLeftToRight()).
+		NodeWithText("A", `say "hi"`).
+		NodeWithText("B", "done").
+		LinkWithArrowHeadAndText("A", "B", "yes|no").
+		String()
+
+	_ = markdown.NewMarkdown(os.Stdout).
+		CodeBlocks(markdown.SyntaxHighlightMermaid, diagram).
+		Build()
+
+	// Output:
+	// ```mermaid
+	// flowchart LR
+	//     A["say #quot;hi#quot;"]
+	//     B["done"]
+	//     A-->|"yes|no"|B
+	// ```
+}
+
 // ExampleFlowchart_Build writes the flowchart and reports the error the chain
 // recorded.
 func ExampleFlowchart_Build() {

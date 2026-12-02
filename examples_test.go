@@ -428,6 +428,34 @@ func ExampleMarkdown_Details() {
 	// </details>
 }
 
+// ExampleMarkdown_Details_codeBlock puts a fenced code block inside a
+// collapsible section. Details takes the body as markdown, so the block is
+// built with a second Markdown and handed over as its String. The blank lines
+// Details writes around the body are what let GitHub render the fence instead
+// of showing it as literal text.
+func ExampleMarkdown_Details_codeBlock() {
+	body := md.NewMarkdown(io.Discard).
+		PlainText("2 to add, 1 to change.").
+		CodeBlocks(md.SyntaxHighlight("diff"), "- replicas: 2\n+ replicas: 3").
+		String()
+
+	_ = md.NewMarkdown(os.Stdout).
+		Details("Show the plan", body).
+		Build()
+
+	// Output:
+	// <details>
+	// <summary>Show the plan</summary>
+	//
+	// 2 to add, 1 to change.
+	// ```diff
+	// - replicas: 2
+	// + replicas: 3
+	// ```
+	//
+	// </details>
+}
+
 // ExampleMarkdown_Detailsf writes a collapsible section from a format string.
 func ExampleMarkdown_Detailsf() {
 	_ = md.NewMarkdown(os.Stdout).
