@@ -12,6 +12,7 @@ This release adds one opt-in option, `WithUnixLineEndings`. Documents built with
 
 * New golden files and read-back tests cover documents put together from several builders: `CustomTable` with both options off and a cell longer than 80 characters, `Details` whose body is another document holding a list, a diff block, a mermaid diagram and a quote, a badge right after a list item, and tables whose cells hold `Bold(Link(...))` and `Link(...)`.
 * New examples show a fenced code block inside `Details` and a flowchart built with `io.Discard` and embedded with `CodeBlocks`, whose link text holds a `|`.
+* The mermaid render check (`scripts/mermaid-check`, development only) pins its transitive ws to 8.23.0, the first 8.x release that fixes CVE-2026-140009.
 * Mutation testing runs gomagi instead of gremlins, on every package of each pull request that changes Go code rather than only the lines it changes; the run takes 13 seconds locally and scores 91.47%.
 
 ## [v1.1.3](https://github.com/nao1215/markdown/compare/v1.1.2...v1.1.3) (2026-11-19)
