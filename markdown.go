@@ -182,6 +182,9 @@ type Markdown struct {
 	tocInserted bool
 	// blockSpacing separates every block with a blank line.
 	blockSpacing bool
+	// unixLineEndings makes String and Build end every line with "\n" on every
+	// platform.
+	unixLineEndings bool
 }
 
 // Option configures a Markdown at construction time.
@@ -197,6 +200,25 @@ type Option func(*Markdown)
 func WithBlockSpacing() Option {
 	return func(m *Markdown) {
 		m.blockSpacing = true
+	}
+}
+
+// WithUnixLineEndings ends every line of the document with "\n", including on
+// Windows.
+//
+// Without it the document uses the line ending of the platform it is built on:
+// "\r\n" on Windows and "\n" elsewhere. That suits a file meant to be opened
+// on the same machine, but a document that is committed to a repository, sent
+// to an API, or compared with a golden file usually has to be byte for byte the
+// same on every platform. With the option, String and Build rewrite every
+// "\r\n" in the document to "\n", including any the caller passed in, such as
+// the String of a mermaid diagram built on Windows. A lone "\r" is left alone.
+//
+// On Linux and macOS the builder already writes "\n", so the option changes
+// only the "\r\n" the caller passed in.
+func WithUnixLineEndings() Option {
+	return func(m *Markdown) {
+		m.unixLineEndings = true
 	}
 }
 
@@ -226,7 +248,19 @@ func (m *Markdown) String() string {
 		}
 	}
 
-	return joinBlocks(body, m.blockSpacing)
+	out := joinBlocks(body, m.blockSpacing)
+	if m.unixLineEndings {
+		out = normalizeLineFeedsTo(out, "\n")
+	}
+	return out
+}
+
+// lineFeed returns the line ending String and Build write.
+func (m *Markdown) lineFeed() string {
+	if m.unixLineEndings {
+		return "\n"
+	}
+	return internal.LineFeed()
 }
 
 // normalizeLineFeeds rewrites every line ending in text to the platform one.
@@ -457,8 +491,8 @@ func (m *Markdown) Build() error {
 	// requires it, and appending a second document to the same writer would
 	// otherwise splice its first line onto the last line of this one.
 	out := m.String()
-	if !strings.HasSuffix(out, internal.LineFeed()) {
-		out += internal.LineFeed()
+	if lf := m.lineFeed(); !strings.HasSuffix(out, lf) {
+		out += lf
 	}
 
 	if _, err := fmt.Fprint(m.dest, out); err != nil {

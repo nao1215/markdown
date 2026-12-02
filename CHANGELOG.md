@@ -1,7 +1,13 @@
 ## Unreleased
 
+### Added
+
+* `WithUnixLineEndings`, an option for `NewMarkdown` that makes `String` and `Build` end every line with `\n` on every platform, including any `\r\n` the caller passed in. Without it the output is unchanged: `\r\n` on Windows, `\n` elsewhere.
+
 ### Changed
 
+* New golden files and read-back tests cover documents put together from several builders: `CustomTable` with both options off and a cell longer than 80 characters, `Details` whose body is another document holding a list, a diff block, a mermaid diagram and a quote, a badge right after a list item, and tables whose cells hold `Bold(Link(...))` and `Link(...)`.
+* New examples show a fenced code block inside `Details` and a flowchart built with `io.Discard` and embedded with `CodeBlocks`, whose link text holds a `|`.
 * Mutation testing runs gomagi instead of gremlins, on every package of each pull request that changes Go code rather than only the lines it changes; the run takes 13 seconds locally and scores 91.47%.
 
 ## [v1.1.3](https://github.com/nao1215/markdown/compare/v1.1.2...v1.1.3) (2026-11-19)
