@@ -264,8 +264,9 @@ func TestLinksInsideTableCellsKeepTheirDestination(t *testing.T) {
 
 // TestWithUnixLineEndingsOnlyChangesTheLineEndings checks the option against
 // the default output of the same document: the two must be identical once
-// "\r\n" is rewritten to "\n". On Linux and macOS that means identical outright,
-// which is what keeps the option from changing anything for callers there.
+// "\r\n" is rewritten to "\n". The document holds a "\r\n" of the caller's own,
+// so the rewrite has something to do on every platform; for a document without
+// one, the option changes nothing on Linux and macOS.
 func TestWithUnixLineEndingsOnlyChangesTheLineEndings(t *testing.T) {
 	t.Parallel()
 

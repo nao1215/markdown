@@ -9,10 +9,10 @@ import (
 )
 
 // ExampleWithUnixLineEndings builds the same document twice. Without the option
-// the lines end with the platform's line ending, "\r\n" on Windows; with it they
-// end with "\n" everywhere, including the "\r\n" the caller passed in. The two
-// documents differ only in their line endings, so on Linux and macOS they are
-// the same.
+// the lines the builder writes end with the platform's line ending, "\r\n" on
+// Windows, and the "\r\n" the caller passed in is kept as it is; with the
+// option every line ends with "\n". The two documents differ only in their
+// line endings.
 //
 // This example has no build constraint, unlike the others in this package, so
 // it runs and passes on Windows too.

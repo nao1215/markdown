@@ -214,7 +214,8 @@ func WithBlockSpacing() Option {
 // "\r\n" in the document to "\n", including any the caller passed in, such as
 // the String of a mermaid diagram built on Windows. A lone "\r" is left alone.
 //
-// On Linux and macOS the option changes nothing.
+// On Linux and macOS the builder already writes "\n", so the option changes
+// only the "\r\n" the caller passed in.
 func WithUnixLineEndings() Option {
 	return func(m *Markdown) {
 		m.unixLineEndings = true
