@@ -23,6 +23,7 @@ The properties use [rapid](https://pkg.go.dev/pgregory.net/rapid) and goldmark a
 
 - A table built with `EscapeCells` parses with the rows and columns it was built with, whatever the cells hold (pipes, backslashes, line breaks, backticks, emphasis markers, any Unicode).
 - Bullet and ordered lists parse with their items, headings at the level they were written, and a code block holds exactly its content.
+- Text passed through `EscapeText` and written as a paragraph renders as the same text, and the parser finds no markup in it. `FuzzEscapedTextHasNoMarkup` checks the same for any input; the round trip leaves out line breaks and spaces or tabs at either end, which the godoc leaves to Markdown, and NUL, which CommonMark parsers replace with U+FFFD.
 
 ## Metamorphic tests
 

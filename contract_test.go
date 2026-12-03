@@ -8,6 +8,7 @@ import (
 	"go/doc"
 	"go/parser"
 	"go/token"
+	"html"
 	"io"
 	"os"
 	"path/filepath"
@@ -2155,6 +2156,156 @@ func TestMetamorphicBlockSpacingKeepsTheStructure(t *testing.T) {
 		a, b := blockKinds(rootCompact), blockKinds(rootSpaced)
 		if strings.Join(a, ",") != strings.Join(b, ",") {
 			t.Fatalf("%v parse differently:\ncompact %v\n%s\nspaced %v\n%s", names, a, compact, b, spaced)
+		}
+	})
+}
+
+// The tests below check EscapeText with goldmark as the oracle: text passed
+// through it and written as a paragraph has to come back as the same text, with
+// no markup the parser found in it.
+//
+// The input is limited to what the godoc promises. A line break, a blank line,
+// and spaces or tabs at either end of a line are left to Markdown, which joins,
+// splits or trims them, so the round trip uses one line with no outer spaces or
+// tabs. A NUL byte is replaced with U+FFFD by every CommonMark parser, which
+// is not markup either, so it is left out of the round trip too.
+
+// fataler is the part of testing.TB that rapid.T also has.
+type fataler interface {
+	Helper()
+	Fatalf(format string, args ...any)
+}
+
+// renderEscapedParagraph writes EscapeText(s) as a paragraph and returns the
+// document and the text a renderer shows for it.
+func renderEscapedParagraph(tb fataler, s string) (document, shown string) {
+	tb.Helper()
+
+	document = markdown.NewMarkdown(nil).PlainText(markdown.EscapeText(s)).String()
+	buf := &bytes.Buffer{}
+	md := goldmark.New(goldmark.WithExtensions(extension.GFM, extension.Footnote))
+	if err := md.Convert([]byte(document), buf); err != nil {
+		tb.Fatalf("goldmark could not render %q: %v", document, err)
+	}
+
+	rendered := buf.String()
+	inner, ok := strings.CutPrefix(rendered, "<p>")
+	if ok {
+		inner, ok = strings.CutSuffix(inner, "</p>\n")
+	}
+	if !ok {
+		tb.Fatalf("%q rendered as %q, want one paragraph", document, rendered)
+	}
+	return document, html.UnescapeString(inner)
+}
+
+// markupKinds returns the kinds of the nodes in root that are neither a
+// paragraph, an indented code block nor plain text. EscapeText promises that
+// the list is empty for any input.
+func markupKinds(root ast.Node) []string {
+	var kinds []string
+	_ = ast.Walk(root, func(n ast.Node, entering bool) (ast.WalkStatus, error) {
+		if !entering {
+			return ast.WalkContinue, nil
+		}
+		switch n.Kind() {
+		case ast.KindDocument, ast.KindParagraph, ast.KindCodeBlock, ast.KindText:
+		default:
+			kinds = append(kinds, n.Kind().String())
+		}
+		return ast.WalkContinue, nil
+	})
+	return kinds
+}
+
+// roundTrips reports whether s is in the range where EscapeText promises that
+// the renderer shows exactly s.
+func roundTrips(s string) bool {
+	return s != "" && utf8.ValidString(s) &&
+		!strings.ContainsAny(s, "\r\n\x00") && strings.Trim(s, " \t") == s
+}
+
+func TestEscapedTextKeepsWhitespaceToMarkdown(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		in        string
+		wantKinds []string
+	}{
+		"four leading spaces start a code block": {in: "    *code*", wantKinds: []string{"CodeBlock"}},
+		"a leading tab starts a code block":      {in: "\t*code*", wantKinds: []string{"CodeBlock"}},
+		"a blank line starts a new paragraph":    {in: "*a*\n\n*b*", wantKinds: []string{"Paragraph", "Paragraph"}},
+		"a line break stays in the paragraph":    {in: "# a\n- b", wantKinds: []string{"Paragraph"}},
+		"a setext underline stays text":          {in: "a\n===", wantKinds: []string{"Paragraph"}},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			document := markdown.NewMarkdown(nil).PlainText(markdown.EscapeText(tt.in)).String()
+			root, _ := parse(t, document)
+			if kinds := markupKinds(root); len(kinds) != 0 {
+				t.Errorf("%q parsed with markup %v:\n%s", tt.in, kinds, document)
+			}
+			if got := blockKinds(root); strings.Join(got, ",") != strings.Join(tt.wantKinds, ",") {
+				t.Errorf("%q parsed as blocks %v, want %v:\n%s", tt.in, got, tt.wantKinds, document)
+			}
+		})
+	}
+}
+
+// anyText draws text weighted toward Markdown syntax, including the inputs the
+// GFM extensions turn into links, tables, strikethrough and task lists.
+func anyText() *rapid.Generator[string] {
+	special := rapid.SampledFrom([]string{
+		"*", "_", "`", "~", "|", "\\", "[", "]", "(", ")", "<", ">", "&", "#", "!",
+		"-", "+", "=", ":", ".", "\"", "'", "^", "$", "{", "}", "@", "%", " ", "\t",
+		"**", "~~", "```", "[a](b)", "![a](b)", "<br>", "<!-- c -->", "&amp;", "&#42;",
+		"[ ] ", "[^1]", "1. ", "- ", "> ", "# ", "---", "| a | b |",
+		"www.example.com", "https://example.com/a_b", "user@example.com",
+	})
+	piece := rapid.OneOf(special, rapid.String(), rapid.StringMatching(`[a-z]{1,4}`))
+	return rapid.Custom(func(t *rapid.T) string {
+		return strings.Join(rapid.SliceOfN(piece, 1, 8).Draw(t, "pieces"), "")
+	})
+}
+
+func TestPropertyEscapedTextReadsBackAsWritten(t *testing.T) {
+	t.Parallel()
+
+	rapid.Check(t, func(t *rapid.T) {
+		in := anyText().Filter(roundTrips).Draw(t, "text")
+
+		document, shown := renderEscapedParagraph(t, in)
+		if shown != in {
+			t.Fatalf("EscapeText(%q) rendered as %q:\n%s", in, shown, document)
+		}
+	})
+}
+
+// FuzzEscapedTextHasNoMarkup asserts the promise of EscapeText for any input:
+// the parser finds no markup in the result, and, within the range the godoc
+// describes, a renderer shows the input unchanged.
+func FuzzEscapedTextHasNoMarkup(f *testing.F) {
+	for _, seed := range append(boundarySeeds(),
+		"*a* _b_ `c`", "[a](b)", "<b>x</b>", "&amp;", "www.example.com", "user@example.com",
+		"| a | b |", "~~s~~", "[ ] t", "[^1]", "    code", "a\n===", "a  \nb", `a\`,
+	) {
+		f.Add(seed)
+	}
+
+	f.Fuzz(func(t *testing.T, in string) {
+		document := markdown.NewMarkdown(nil).PlainText(markdown.EscapeText(in)).String()
+		root, _ := parse(t, document)
+		if kinds := markupKinds(root); len(kinds) != 0 {
+			t.Fatalf("EscapeText(%q) parsed with markup %v:\n%s", in, kinds, document)
+		}
+
+		if roundTrips(in) {
+			if _, shown := renderEscapedParagraph(t, in); shown != in {
+				t.Fatalf("EscapeText(%q) rendered as %q:\n%s", in, shown, document)
+			}
 		}
 	})
 }

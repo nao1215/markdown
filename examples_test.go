@@ -581,6 +581,17 @@ func ExampleEscapeTableCell() {
 	// multi<br>line
 }
 
+// ExampleEscapeText writes a commit subject that came from someone else as a
+// paragraph. Without EscapeText the underscores would make "init" bold, and
+// the brackets and parentheses would become a link.
+func ExampleEscapeText() {
+	subject := "fix __init__ in [docs](https://example.com)"
+	_ = md.NewMarkdown(os.Stdout).PlainText(md.EscapeText(subject)).Build()
+
+	// Output:
+	// fix \_\_init\_\_ in \[docs\]\(https\:\/\/example\.com\)
+}
+
 // ExampleMarkdown_TableOfContents writes a table of contents built from the
 // headings of the document. It may be called before the headings it lists:
 // the list is filled in at Build.

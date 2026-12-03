@@ -2667,6 +2667,62 @@ func TestEscapeTableCell(t *testing.T) {
 	}
 }
 
+func TestEscapeText(t *testing.T) {
+	t.Parallel()
+
+	tests := map[string]struct {
+		in   string
+		want string
+	}{
+		"empty":                            {in: "", want: ""},
+		"letters, digits and spaces":       {in: "Release 1 is out", want: "Release 1 is out"},
+		"emphasis":                         {in: "*a* _b_", want: `\*a\* \_b\_`},
+		"code span":                        {in: "`x`", want: "\\`x\\`"},
+		"link":                             {in: "[Go](https://go.dev)", want: `\[Go\]\(https\:\/\/go\.dev\)`},
+		"html tag":                         {in: "<b>x</b>", want: `\<b\>x\<\/b\>`},
+		"entity reference":                 {in: "&amp;", want: `\&amp\;`},
+		"heading marker":                   {in: "# h", want: `\# h`},
+		"list markers":                     {in: "- a + b 1. c 2) d", want: `\- a \+ b 1\. c 2\) d`},
+		"backslash":                        {in: `a\b`, want: `a\\b`},
+		"trailing backslash":               {in: `a\`, want: `a\\`},
+		"already escaped text is escaped":  {in: `\*`, want: `\\\*`},
+		"strikethrough and table":          {in: "~~s~~ | t", want: `\~\~s\~\~ \| t`},
+		"every ascii punctuation":          {in: "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~", want: "\\!\\\"\\#\\$\\%\\&\\'\\(\\)\\*\\+\\,\\-\\.\\/\\:\\;\\<\\=\\>\\?\\@\\[\\\\\\]\\^\\_\\`\\{\\|\\}\\~"},
+		"non-ascii punctuation is kept":    {in: "「a」・b…", want: "「a」・b…"},
+		"whitespace is kept":               {in: "    a\tb\nc\r\n", want: "    a\tb\nc\r\n"},
+		"invalid utf-8 passes through":     {in: "a\xffb", want: "a\xffb"},
+		"multibyte character with markers": {in: "日本語*強調*", want: `日本語\*強調\*`},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			if got := EscapeText(tt.in); got != tt.want {
+				t.Errorf("EscapeText(%q) = %q, want %q", tt.in, got, tt.want)
+			}
+		})
+	}
+}
+
+// TestEscapeTextEscapesExactlyTheASCIIPunctuation checks every byte against
+// the definition CommonMark uses: an ASCII character that is neither a letter,
+// a digit, a control character nor a space.
+func TestEscapeTextEscapesExactlyTheASCIIPunctuation(t *testing.T) {
+	t.Parallel()
+
+	for c := 0; c < 0x100; c++ {
+		in := string([]byte{byte(c)})
+		want := c < 0x80 && unicode.IsPrint(rune(c)) && c != ' ' &&
+			!unicode.IsLetter(rune(c)) && !unicode.IsDigit(rune(c))
+
+		got := EscapeText(in)
+		if escaped := got == `\`+in; escaped != want {
+			t.Errorf("EscapeText(%q) = %q, escaped = %v, want %v", in, got, escaped, want)
+		}
+	}
+}
+
 // TestTableEscapeCellsKeepsColumnCount is the point of the option: an unescaped
 // pipe splits the cell in two, so GitHub renders the row with the wrong number
 // of columns and drops the last value.

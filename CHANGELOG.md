@@ -1,5 +1,13 @@
 ## Unreleased
 
+### Added
+
+* `EscapeText`, which puts a backslash before every ASCII punctuation character so that a renderer shows text from users or other programs as written. `PlainText`, the headings, the lists and the other text methods keep writing their input unchanged, so Markdown in it is rendered; until now the package had no helper to show one string literally. Whitespace is left alone: line breaks and leading spaces or tabs keep their Markdown meaning.
+
+### Changed
+
+* The package documentation and the `PlainText` godoc now say that text is written as is, and point to `EscapeText` and `EscapeTableCell`.
+
 ## [v1.2.0](https://github.com/nao1215/markdown/compare/v1.1.3...v1.2.0) (2026-12-02)
 
 This release adds one opt-in option, `WithUnixLineEndings`. Documents built without it are byte for byte the same as in v1.1.3, and no exported symbol changes.

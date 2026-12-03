@@ -6,7 +6,7 @@ produces are frozen: within v1.x nothing exported is removed, renamed or
 re-signatured, and every builder keeps producing byte-for-byte identical
 output.
 
-The audit covers **895 exported symbols** across **25 packages**. The verdict on
+The audit covers **896 exported symbols** across **25 packages**. The verdict on
 every one of them is **keep**. Nothing is removed, nothing is renamed, no
 signature changes, and nothing is deprecated: this library is used in production
 and backward compatibility outranks tidiness.
@@ -54,7 +54,7 @@ the tables below, which is where the reason for each of them is.
 
 | Package | Symbols | Checklist findings | Noted symbols |
 | --- | ---: | --- | --- |
-| `github.com/nao1215/markdown` | 154 | the `TableAlignment` constants are prefixed `Align` rather than with the type name | `Highlight`, `Index`, `Markdown.LF`, `Markdown.RedBadge` |
+| `github.com/nao1215/markdown` | 155 | the `TableAlignment` constants are prefixed `Align` rather than with the type name | `Highlight`, `Index`, `Markdown.LF`, `Markdown.RedBadge` |
 | `github.com/nao1215/markdown/mermaid/arch` | 34 | none | `Architecture`, `Architecture.EdgesInAnothorGroup`, `NewArchitecture` |
 | `github.com/nao1215/markdown/mermaid/block` | 60 | none | none |
 | `github.com/nao1215/markdown/mermaid/c4` | 26 | none | none |
@@ -100,6 +100,7 @@ Accepted for v1: the `TableAlignment` constants are prefixed `Align` rather than
 | `ErrMismatchColumn` | var | keep |  |
 | `ErrWriteMarkdownIndex` | var | keep |  |
 | `EscapeTableCell` | func | keep |  |
+| `EscapeText` | func | keep |  |
 | `FootnoteDefinition` | func | keep |  |
 | `FootnoteReference` | func | keep |  |
 | `GenerateIndex` | func | keep |  |
