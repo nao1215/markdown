@@ -1,5 +1,9 @@
 ## Unreleased
 
+## [v1.3.0](https://github.com/nao1215/markdown/compare/v1.2.0...v1.3.0) (2026-12-04)
+
+This release adds one function, `EscapeText`. Every existing method writes the same bytes as in v1.2.0, and no exported symbol changes.
+
 ### Added
 
 * `EscapeText`, which puts a backslash before every ASCII punctuation character so that a renderer shows text from users or other programs as written. `PlainText`, the headings, the lists and the other text methods keep writing their input unchanged, so Markdown in it is rendered; until now the package had no helper to show one string literally. Whitespace is left alone: line breaks and leading spaces or tabs keep their Markdown meaning.
