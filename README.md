@@ -143,6 +143,8 @@ func main() {
 
 The rendered result is in [doc/generated_example.md](./doc/generated_example.md).
 
+Text is written as is, so Markdown in it is rendered. Wrap text from users or other programs in `md.EscapeText` to show it as written, and table cells in `md.EscapeTableCell`.
+
 ## Generate Markdown with go generate
 
 Put the builder in a `main.go` with a `//go:generate` line, then run `go generate ./...`.
