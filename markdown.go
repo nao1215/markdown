@@ -8,7 +8,8 @@
 // headings and the lists, write it unchanged, so any Markdown in it is
 // rendered. Pass text from a third party, such as user input or a commit
 // message, through [EscapeText] first, and table cells through
-// [EscapeTableCell].
+// [EscapeTableCell]. Code blocks need neither: they show their content as
+// written.
 //
 // Nested structures, such as a list inside a list item, are out of scope. They
 // would turn the chain into a tree.
@@ -927,12 +928,14 @@ func EscapeTableCell(s string) string {
 // party as written instead of reading it as Markdown.
 //
 // Whitespace has no escape and is left alone. A line break joins two lines of
-// one paragraph, a blank line starts a new paragraph, and spaces or tabs at
-// either end of a line are dropped; four leading spaces or a leading tab start
-// a code block. Replace them first if the text has to keep its layout.
+// one paragraph, or makes a hard break when two or more spaces come before it;
+// a blank line starts a new paragraph; other spaces or tabs at either end of a
+// line are dropped, and four leading spaces or a leading tab start a code
+// block. Replace them first if the text has to keep its layout.
 //
 // A second pass escapes the backslashes the first one added, so call it once
-// per string. For a table cell, use EscapeTableCell.
+// per string. For a table cell, use EscapeTableCell. Do not use it for the
+// content of a code block or a code span, which would show the backslashes.
 func EscapeText(s string) string {
 	var b strings.Builder
 	b.Grow(len(s))

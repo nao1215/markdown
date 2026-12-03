@@ -2255,6 +2255,22 @@ func TestEscapedTextKeepsWhitespaceToMarkdown(t *testing.T) {
 	}
 }
 
+// TestEscapedTextKeepsTheHardBreak pins the one line break the godoc says
+// does not join two lines: two spaces before it make a hard break.
+func TestEscapedTextKeepsTheHardBreak(t *testing.T) {
+	t.Parallel()
+
+	document := markdown.NewMarkdown(nil).PlainText(markdown.EscapeText("*a*  \n*b*")).String()
+	buf := &bytes.Buffer{}
+	md := goldmark.New(goldmark.WithExtensions(extension.GFM, extension.Footnote))
+	if err := md.Convert([]byte(document), buf); err != nil {
+		t.Fatalf("goldmark could not render %q: %v", document, err)
+	}
+	if want := "<p>*a*<br>\n*b*</p>\n"; buf.String() != want {
+		t.Errorf("%q rendered as %q, want %q", document, buf.String(), want)
+	}
+}
+
 // anyText draws text weighted toward Markdown syntax, including the inputs the
 // GFM extensions turn into links, tables, strikethrough and task lists.
 func anyText() *rapid.Generator[string] {
