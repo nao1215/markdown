@@ -4,6 +4,13 @@
 // in the order they should appear, and finish with [Markdown.Build]. The output
 // follows GitHub Flavored Markdown.
 //
+// Methods and helpers that take text, such as [Markdown.PlainText], the
+// headings and the lists, write it unchanged, so any Markdown in it is
+// rendered. Pass text from a third party, such as user input or a commit
+// message, through [EscapeText] first, and table cells through
+// [EscapeTableCell]. Code blocks need neither: they show their content as
+// written.
+//
 // Nested structures, such as a list inside a list item, are out of scope. They
 // would turn the chain into a tree.
 //
@@ -182,6 +189,9 @@ type Markdown struct {
 	tocInserted bool
 	// blockSpacing separates every block with a blank line.
 	blockSpacing bool
+	// unixLineEndings makes String and Build end every line with "\n" on every
+	// platform.
+	unixLineEndings bool
 }
 
 // Option configures a Markdown at construction time.
@@ -197,6 +207,25 @@ type Option func(*Markdown)
 func WithBlockSpacing() Option {
 	return func(m *Markdown) {
 		m.blockSpacing = true
+	}
+}
+
+// WithUnixLineEndings ends every line of the document with "\n", including on
+// Windows.
+//
+// Without it the document uses the line ending of the platform it is built on:
+// "\r\n" on Windows and "\n" elsewhere. That suits a file meant to be opened
+// on the same machine, but a document that is committed to a repository, sent
+// to an API, or compared with a golden file usually has to be byte for byte the
+// same on every platform. With the option, String and Build rewrite every
+// "\r\n" in the document to "\n", including any the caller passed in, such as
+// the String of a mermaid diagram built on Windows. A lone "\r" is left alone.
+//
+// On Linux and macOS the builder already writes "\n", so the option changes
+// only the "\r\n" the caller passed in.
+func WithUnixLineEndings() Option {
+	return func(m *Markdown) {
+		m.unixLineEndings = true
 	}
 }
 
@@ -226,7 +255,19 @@ func (m *Markdown) String() string {
 		}
 	}
 
-	return joinBlocks(body, m.blockSpacing)
+	out := joinBlocks(body, m.blockSpacing)
+	if m.unixLineEndings {
+		out = normalizeLineFeedsTo(out, "\n")
+	}
+	return out
+}
+
+// lineFeed returns the line ending String and Build write.
+func (m *Markdown) lineFeed() string {
+	if m.unixLineEndings {
+		return "\n"
+	}
+	return internal.LineFeed()
 }
 
 // normalizeLineFeeds rewrites every line ending in text to the platform one.
@@ -424,7 +465,8 @@ func (m *Markdown) Error() error {
 	return m.err
 }
 
-// PlainText set plain text
+// PlainText adds text to the document as is, so Markdown in text is rendered.
+// Pass text through [EscapeText] first to have it shown as written.
 func (m *Markdown) PlainText(text string) *Markdown {
 	m.body = append(m.body, text)
 	return m
@@ -457,8 +499,8 @@ func (m *Markdown) Build() error {
 	// requires it, and appending a second document to the same writer would
 	// otherwise splice its first line onto the last line of this one.
 	out := m.String()
-	if !strings.HasSuffix(out, internal.LineFeed()) {
-		out += internal.LineFeed()
+	if lf := m.lineFeed(); !strings.HasSuffix(out, lf) {
+		out += lf
 	}
 
 	if _, err := fmt.Fprint(m.dest, out); err != nil {
@@ -879,6 +921,41 @@ func EscapeTableCell(s string) string {
 		}
 	}
 	return b.String()
+}
+
+// EscapeText puts a backslash before every ASCII punctuation character, the
+// set CommonMark lets a backslash escape, so a renderer shows text from a third
+// party as written instead of reading it as Markdown.
+//
+// Whitespace has no escape and is left alone. A line break joins two lines of
+// one paragraph, or makes a hard break when two or more spaces come before it;
+// a blank line starts a new paragraph; other spaces or tabs at either end of a
+// line are dropped, and four leading spaces or a leading tab start a code
+// block. Replace them first if the text has to keep its layout.
+//
+// A second pass escapes the backslashes the first one added, so call it once
+// per string. For a table cell, use EscapeTableCell. Do not use it for the
+// content of a code block or a code span, which would show the backslashes.
+func EscapeText(s string) string {
+	var b strings.Builder
+	b.Grow(len(s))
+
+	for i := 0; i < len(s); i++ {
+		if isASCIIPunctuation(s[i]) {
+			b.WriteByte('\\')
+		}
+		b.WriteByte(s[i])
+	}
+	return b.String()
+}
+
+// isASCIIPunctuation reports whether c is one of the characters CommonMark
+// lists as ASCII punctuation: !"#$%&'()*+,-./ :;<=>?@ [\]^_` {|}~.
+func isASCIIPunctuation(c byte) bool {
+	return ('!' <= c && c <= '/') ||
+		(':' <= c && c <= '@') ||
+		('[' <= c && c <= '`') ||
+		('{' <= c && c <= '~')
 }
 
 // escaped returns the table with every cell escaped, leaving the original

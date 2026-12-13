@@ -1,7 +1,30 @@
 ## Unreleased
 
+## [v1.3.0](https://github.com/nao1215/markdown/compare/v1.2.0...v1.3.0) (2026-12-04)
+
+This release adds one function, `EscapeText`. Every existing method writes the same bytes as in v1.2.0, and no exported symbol changes.
+
+### Added
+
+* `EscapeText`, which puts a backslash before every ASCII punctuation character so that a renderer shows text from users or other programs as written. `PlainText`, the headings, the lists and the other text methods keep writing their input unchanged, so Markdown in it is rendered; until now the package had no helper to show one string literally. Whitespace is left alone: line breaks and leading spaces or tabs keep their Markdown meaning.
+
 ### Changed
 
+* The package documentation and the `PlainText` godoc now say that text is written as is, and point to `EscapeText` and `EscapeTableCell`.
+
+## [v1.2.0](https://github.com/nao1215/markdown/compare/v1.1.3...v1.2.0) (2026-12-02)
+
+This release adds one opt-in option, `WithUnixLineEndings`. Documents built without it are byte for byte the same as in v1.1.3, and no exported symbol changes.
+
+### Added
+
+* `WithUnixLineEndings`, an option for `NewMarkdown` that makes `String` and `Build` end every line with `\n` on every platform, including any `\r\n` the caller passed in. Without it the output is unchanged: `\r\n` on Windows, `\n` elsewhere.
+
+### Changed
+
+* New golden files and read-back tests cover documents put together from several builders: `CustomTable` with both options off and a cell longer than 80 characters, `Details` whose body is another document holding a list, a diff block, a mermaid diagram and a quote, a badge right after a list item, and tables whose cells hold `Bold(Link(...))` and `Link(...)`.
+* New examples show a fenced code block inside `Details` and a flowchart built with `io.Discard` and embedded with `CodeBlocks`, whose link text holds a `|`.
+* The mermaid render check (`scripts/mermaid-check`, development only) pins its transitive ws to 8.23.0, the first 8.x release that fixes CVE-2026-140009.
 * Mutation testing runs gomagi instead of gremlins, on every package of each pull request that changes Go code rather than only the lines it changes; the run takes 13 seconds locally and scores 91.47%.
 
 ## [v1.1.3](https://github.com/nao1215/markdown/compare/v1.1.2...v1.1.3) (2026-11-19)
