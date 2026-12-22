@@ -1,13 +1,13 @@
-## Unreleased
+## [v1.3.1](https://github.com/nao1215/markdown/compare/v1.3.0...v1.3.1) (2026-12-22)
 
-No exported symbol changes.
+This release fixes output from `CodeBlocks` and `CustomTable` that rendered wrongly or varied with the environment, which the v1 stability note allows in a patch release. It also lowers the required Go version to 1.23. No exported symbol changes. If you commit generated documents, check the padding of `CustomTable` tables after updating.
 
 ### Fixed
 
-* `CodeBlocks` closed early when its text held a line of three or more backticks, and the rest of the text was rendered as Markdown. The fence is now one backtick longer than the longest line that would close it. Text without such a line keeps the three-backtick fence and its output. A fence behind one tab counts as such a line even at the top level, where it would not close the block, because it does once the block is put in a quote.
+* `CodeBlocks` closed early when its text held a line of three or more backticks, and the rest of the text was rendered as Markdown. The fence is now one backtick longer than the longest line that would close it. Text without such a line keeps the three-backtick fence and its output. A fence behind one tab also gets the longer fence. It would not close the block at the top level, but it does once the block is put in a quote.
 * `CustomTable` without rows wrote only the header line, which renders as text. It now writes the delimiter row as well, as `Table` does.
 * `TableOptions.AutoFormatHeaders` also rewrote the cells of the rows, so `userName` in a row became `USER NAME`. It now formats the header only.
-* `CustomTable` wrote different bytes for the same table depending on where it ran. The width of a tab came from the terminal, `TABWIDTH`, `.editorconfig` and the files in the working directory, usually 4 or 8 spaces; characters such as `…` and `①` were padded as two columns under `RUNEWIDTH_EASTASIAN=1`, or under a Chinese, Japanese or Korean locale outside a terminal it knew. A tab is now always 4 spaces and those characters one column, as they were in the root of a Go module with neither set.
+* `CustomTable` wrote different bytes for the same table depending on where it ran. The width of a tab came from the terminal, `TABWIDTH`, `.editorconfig` and the files in the working directory, and was usually 4 or 8 spaces. Characters such as `…` and `①` were padded as two columns under `RUNEWIDTH_EASTASIAN=1`, or under a Chinese, Japanese or Korean locale outside a terminal it knew. A tab is now always 4 spaces and those characters one column, as they were in the root of a Go module with neither set.
 
 ### Changed
 
