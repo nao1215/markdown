@@ -4,7 +4,7 @@ How markdown is tested, the command that runs each kind of test locally, and the
 
 | Technique | Files | Local command | CI |
 |---|---|---|---|
-| Unit tests and godoc examples | `*_test.go`, `examples_test.go`, `mermaid/*/*_test.go` | `make test` | `unit_test.yml` (Linux, macOS, Windows; Go 1.26 and stable) |
+| Unit tests and godoc examples | `*_test.go`, `examples_test.go`, `mermaid/*/*_test.go` | `make test` | `unit_test.yml` (Linux, macOS, Windows; Go 1.23 and stable) |
 | Golden files | `testdata/golden/*.md`, `internal/golden` | `go test -run Golden .` (`-update` rewrites them) | `unit_test.yml` |
 | Parsing the output back | `contract_test.go` | `go test -run 'Parse|Contract' .` | `unit_test.yml` |
 | Property-based tests | `contract_test.go` (`TestProperty*`) | `go test -run TestProperty .` | `unit_test.yml` |

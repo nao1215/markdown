@@ -15,8 +15,8 @@ a\|b
 ## Custom table
 |  NAME  | VALUE  |
 |:-------|-------:|
-| CUSTOM | TABLE  |
-| AUTO   | FORMAT |
+| custom | table  |
+| auto   | format |
 
 |  name   |                       value                       |
 |---------|---------------------------------------------------|

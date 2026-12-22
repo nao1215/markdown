@@ -359,7 +359,7 @@ func TestGoldenDocumentWithBlockSpacing(t *testing.T) {
 }
 
 // TestGoldenTables pins table rendering: every alignment, cell escaping, and
-// the tablewriter backed CustomTable with both of its options.
+// the padded CustomTable with both of its options.
 func TestGoldenTables(t *testing.T) {
 	t.Parallel()
 
@@ -1276,6 +1276,22 @@ func TestAQuotedCodeBlockHoldsATabbedFence(t *testing.T) {
 	quote := firstOfKind(t, root, ast.KindBlockquote)
 	if got := quote.ChildCount(); got != 1 || quote.FirstChild().Kind() != ast.KindFencedCodeBlock {
 		t.Errorf("the quote holds %d blocks starting with %v, want one code block", got, quote.FirstChild().Kind())
+	}
+}
+
+// TestACustomTableWithoutRowsIsATable checks that a header alone still gets the
+// delimiter row that makes it a table, as Table writes it.
+func TestACustomTableWithoutRowsIsATable(t *testing.T) {
+	t.Parallel()
+
+	root, _ := parse(t, build(t, func(m *markdown.Markdown) *markdown.Markdown {
+		return m.CustomTable(markdown.TableSet{
+			Header:    []string{"Name", "Age"},
+			Alignment: []markdown.TableAlignment{markdown.AlignLeft},
+		}, markdown.TableOptions{})
+	}))
+	if got := len(nodesOfKind(root, extast.KindTable)); got != 1 {
+		t.Errorf("parsed %d tables, want 1", got)
 	}
 }
 

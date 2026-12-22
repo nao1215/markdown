@@ -22,9 +22,8 @@ import (
 
 // TestGoldenCustomTableWithoutWrapping pins CustomTable with both options off:
 // headers stay as written, and a cell longer than a terminal line stays on one
-// line instead of being wrapped by tablewriter. A change in tablewriter's
-// padding or wrapping rules would otherwise reach every document generated this
-// way without a failing test.
+// line. A change in the padding rules would otherwise reach every document
+// generated this way without a failing test.
 func TestGoldenCustomTableWithoutWrapping(t *testing.T) {
 	t.Parallel()
 

@@ -33,9 +33,6 @@ import (
 	"unicode"
 
 	"github.com/nao1215/markdown/internal"
-	"github.com/olekukonko/tablewriter"
-	"github.com/olekukonko/tablewriter/renderer"
-	"github.com/olekukonko/tablewriter/tw"
 )
 
 // SyntaxHighlight is syntax highlight language.
@@ -271,8 +268,8 @@ func (m *Markdown) lineFeed() string {
 }
 
 // normalizeLineFeeds rewrites every line ending in text to the platform one.
-// Text that reaches the builder from elsewhere, such as a table rendered by
-// tablewriter, is separated by "\n" regardless of platform.
+// Text that reaches the builder from elsewhere, such as the table CustomTable
+// renders, is separated by "\n" regardless of platform.
 func normalizeLineFeeds(text string) string {
 	return normalizeLineFeedsTo(text, internal.LineFeed())
 }
@@ -1088,9 +1085,11 @@ func (m *Markdown) Table(t TableSet) *Markdown {
 
 // TableOptions is markdown table options.
 type TableOptions struct {
-	// AutoWrapText is whether to wrap the text automatically.
+	// AutoWrapText has no effect: a Markdown table row is one line, so a cell is
+	// never wrapped. It is kept so that code setting it still compiles.
 	AutoWrapText bool
-	// AutoFormatHeaders is whether to format the header automatically.
+	// AutoFormatHeaders writes the header in upper case, with a space between
+	// the words of a name such as "userName" or "user_name".
 	AutoFormatHeaders bool
 }
 
@@ -1109,75 +1108,10 @@ func (m *Markdown) CustomTable(t TableSet, options TableOptions) *Markdown {
 		t = t.escaped()
 	}
 
-	buf := &strings.Builder{}
-	table := tablewriter.NewTable(
-		buf,
-		tablewriter.WithRenderer(
-			renderer.NewBlueprint(
-				tw.Rendition{
-					Symbols: tw.NewSymbolCustom("Markdown").
-						WithHeaderLeft("|").
-						WithHeaderRight("|").
-						WithColumn("|").
-						WithMidLeft("|").
-						WithMidRight("|").
-						WithCenter("|"),
-					Borders: tw.Border{
-						Left:   tw.On,
-						Top:    tw.Off,
-						Right:  tw.On,
-						Bottom: tw.Off,
-					},
-				},
-			),
-		),
-		tablewriter.WithConfig(tablewriter.Config{
-			Header: tw.CellConfig{
-				Formatting: tw.CellFormatting{
-					AutoFormat: func() tw.State {
-						if options.AutoFormatHeaders {
-							return tw.Success
-						}
-						return tw.Fail
-					}(),
-				},
-			},
-			Row: tw.CellConfig{
-				Formatting: tw.CellFormatting{
-					AutoWrap: func() int {
-						if options.AutoWrapText {
-							return tw.WrapNormal
-						}
-						return tw.WrapNone
-					}(),
-					AutoFormat: func() tw.State {
-						if options.AutoFormatHeaders {
-							return tw.Success
-						}
-						return tw.Fail
-					}(),
-				},
-
-				Alignment: tw.CellAlignment{Global: tw.AlignNone},
-			},
-		}),
-	)
-
-	table.Header(t.Header)
-	if err := table.Bulk(t.Rows); err != nil {
-		m.err = errors.Join(m.err, fmt.Errorf("failed to add rows to table: %w", err))
-		return m
-	}
-	// This is so if the user wants to change the table settings they can
-	if err := table.Render(); err != nil {
-		m.err = errors.Join(m.err, fmt.Errorf("failed to render table: %w", err))
-		return m
-	}
-
-	// tablewriter always separates rows with "\n", so on Windows its output
-	// would otherwise mix line endings with the rest of the document, and the
+	// renderPaddedTable separates rows with "\n", so on Windows its output would
+	// otherwise mix line endings with the rest of the document, and the
 	// delimiter row rewrite below would fail to find any rows to work on.
-	rendered := normalizeLineFeeds(buf.String())
+	rendered := normalizeLineFeeds(renderPaddedTable(t.Header, t.Rows, options.AutoFormatHeaders))
 
 	m.body = append(m.body, applyAlignmentToDelimiterRow(rendered, t.Alignment))
 	return m
@@ -1186,7 +1120,7 @@ func (m *Markdown) CustomTable(t TableSet, options TableOptions) *Markdown {
 // applyAlignmentToDelimiterRow rewrites the delimiter row of a rendered table so
 // it carries the alignment colons markdown uses.
 //
-// tablewriter aligns by padding cells, which says nothing to a markdown reader:
+// CustomTable pads its cells, which says nothing to a markdown reader:
 // alignment lives in the second row, as :--- / :---: / ---:. Without this,
 // TableSet.Alignment is silently dropped by CustomTable while Table honors it.
 // Each column keeps its rendered width so the source stays visually aligned.

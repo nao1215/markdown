@@ -1618,7 +1618,7 @@ func TestMarkdown_RedBadgef(t *testing.T) {
 }
 
 // TestNormalizeLineFeeds covers the conversion applied to text that reaches the
-// builder from elsewhere, such as a table rendered by tablewriter.
+// builder from elsewhere, such as the table CustomTable renders.
 func TestNormalizeLineFeeds(t *testing.T) {
 	t.Parallel()
 
@@ -1654,7 +1654,7 @@ func TestNormalizeLineFeeds(t *testing.T) {
 // where the platform line feed is "\n", but on Windows it catches any construct
 // that emits a bare "\n" and leaves the document with mixed endings. That is
 // exactly how CustomTable shipped alignment that silently did nothing there:
-// tablewriter separates rows with "\n" on every platform.
+// the table renderer separates rows with "\n" on every platform.
 func TestDocumentUsesOneLineEnding(t *testing.T) {
 	t.Parallel()
 
@@ -1710,7 +1710,7 @@ func TestDocumentUsesOneLineEnding(t *testing.T) {
 
 // TestCustomTableAlignmentSurvivesLineFeedConversion pins the specific defect:
 // the delimiter row rewrite splits the rendered table on the platform line
-// feed, so it found nothing to rewrite while tablewriter was emitting "\n".
+// feed, so it found nothing to rewrite while the table renderer was emitting "\n".
 func TestCustomTableAlignmentSurvivesLineFeedConversion(t *testing.T) {
 	t.Parallel()
 

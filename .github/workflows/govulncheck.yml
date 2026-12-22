@@ -35,16 +35,16 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
-    # Every Go line this repository supports: a standard-library advisory is
+    # The two Go lines the Go team supports: a standard-library advisory is
     # fixed in a specific patch of a specific minor, so an advisory fixed in the
-    # newest Go can still be live for someone building with the minimum.
-    # Keep the first entry equal to the minor line of the go directive in go.mod
-    # (setup-go then installs its newest patch).
+    # newest Go can still be live in the one before. The go directive in go.mod
+    # allows older lines, but those get no more fixes, so scanning them would
+    # only report advisories that a newer Go is the answer to.
     strategy:
       fail-fast: false
       matrix:
         go:
-          - "1.26"
+          - "oldstable"
           - "stable"
 
     steps:

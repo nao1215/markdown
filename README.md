@@ -22,7 +22,7 @@ The library stays small on purpose, so features that add a lot of complexity, su
 
 ## Install
 
-Linux, macOS and Windows, Go 1.26 or later.
+Linux, macOS and Windows, Go 1.23 or later.
 
 ```shell
 go get github.com/nao1215/markdown
