@@ -1,5 +1,20 @@
 ## Unreleased
 
+No exported symbol changes.
+
+### Fixed
+
+* `CodeBlocks` closed early when its text held a line of three or more backticks, and the rest of the text was rendered as Markdown. The fence is now one backtick longer than the longest line that would close it. Text without such a line keeps the three-backtick fence and its output. A fence behind one tab counts as such a line even at the top level, where it would not close the block, because it does once the block is put in a quote.
+* `CustomTable` without rows wrote only the header line, which renders as text. It now writes the delimiter row as well, as `Table` does.
+* `TableOptions.AutoFormatHeaders` also rewrote the cells of the rows, so `userName` in a row became `USER NAME`. It now formats the header only.
+* `CustomTable` wrote different bytes for the same table depending on where it ran. The width of a tab came from the terminal, `TABWIDTH`, `.editorconfig` and the files in the working directory, usually 4 or 8 spaces; characters such as `…` and `①` were padded as two columns under `RUNEWIDTH_EASTASIAN=1`, or under a Chinese, Japanese or Korean locale outside a terminal it knew. A tab is now always 4 spaces and those characters one column, as they were in the root of a Go module with neither set.
+
+### Changed
+
+* markdown now requires Go 1.23 or later (was 1.26).
+* `CustomTable` no longer uses tablewriter, so importing markdown no longer pulls in tablewriter and the 10 modules behind it. clipperhouse/displaywidth, which tablewriter already used to measure text, stays. Apart from the fixes above, the output is byte for byte the same.
+* The godoc of `TableOptions.AutoWrapText` now says that it has no effect, as was already the case in v1.3.0.
+
 ## [v1.3.0](https://github.com/nao1215/markdown/compare/v1.2.0...v1.3.0) (2026-12-04)
 
 This release adds one function, `EscapeText`. Every existing method writes the same bytes as in v1.2.0, and no exported symbol changes.

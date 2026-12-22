@@ -1241,7 +1241,7 @@ func ExampleTableOptions() {
 	// Output:
 	// | PACKAGE  | COVERAGE |
 	// |----------|----------|
-	// | MARKDOWN | 96 %     |
+	// | markdown | 96%      |
 }
 
 // ExampleTableOfContentsOptions shows the range a table of contents covers.
