@@ -819,15 +819,41 @@ func (m *Markdown) Blockquote(text string) *Markdown {
 // Hello
 // ```".
 //
-// The block is fenced with three backticks, so content holding a line that
-// starts with three backticks closes it early and everything after that line
-// renders as prose. Markdown's answer is a longer fence, which this method does
-// not write: a caller whose content can hold a fence has to build the block
-// itself with PlainText.
+// The fence is three backticks. When text holds a line that would close it, the
+// fence is made longer than that line, so the block does not end early.
 func (m *Markdown) CodeBlocks(lang SyntaxHighlight, text string) *Markdown {
+	fence := codeFence(text)
 	m.body = append(m.body,
-		fmt.Sprintf("```%s%s%s%s```", lang, internal.LineFeed(), text, internal.LineFeed()))
+		fmt.Sprintf("%s%s%s%s%s%s", fence, lang, internal.LineFeed(), text, internal.LineFeed(), fence))
 	return m
+}
+
+// codeFence returns the shortest fence of at least three backticks that no line
+// of text closes.
+//
+// A line closes a fence when it holds nothing but at least as many backticks,
+// indented by at most three columns and followed by nothing but spaces or tabs.
+// How many columns a leading tab takes depends on what the block ends up in: it
+// is four at the top level and two in a quote, so a tab counts as one, the
+// least it can take. A second tab always takes four.
+func codeFence(text string) string {
+	const (
+		minFence  = 3
+		maxIndent = 3
+	)
+	length := minFence
+	for _, line := range strings.FieldsFunc(text, func(r rune) bool { return r == '\n' || r == '\r' }) {
+		run := strings.TrimLeft(line, " \t")
+		indent := line[:len(line)-len(run)]
+		if len(indent) > maxIndent || strings.Count(indent, "\t") > 1 {
+			continue
+		}
+		run = strings.TrimRight(run, " \t")
+		if strings.Trim(run, "`") == "" {
+			length = max(length, len(run)+1)
+		}
+	}
+	return strings.Repeat("`", length)
 }
 
 // horizontalRule is the line HorizontalRule writes.

@@ -1213,21 +1213,13 @@ func frontMatter(diagram string) (string, bool) {
 // FuzzCodeBlockContent asserts that content placed in a fenced block comes back
 // out of a parser unchanged.
 //
-// The property only holds for content that does not open a fence of its own:
-// three backticks at the start of a line end the block, and the rest of the
-// document spills onto the page as prose. That case is a documented limitation
-// of CodeBlocks rather than something this target can assert, so it is skipped
-// here and pinned separately by TestACodeBlockEndsAtAFenceInItsContent.
+// Content that holds a fence is included: CodeBlocks writes a longer one.
 func FuzzCodeBlockContent(f *testing.F) {
 	for _, seed := range boundarySeeds() {
 		f.Add(seed)
 	}
 
 	f.Fuzz(func(t *testing.T, content string) {
-		if holdsFence(content) {
-			return
-		}
-
 		document := build(t, func(m *markdown.Markdown) *markdown.Markdown {
 			return m.CodeBlocks(markdown.SyntaxHighlightGo, content)
 		})
@@ -1259,16 +1251,6 @@ func FuzzCodeBlockContent(f *testing.F) {
 	})
 }
 
-// holdsFence reports whether content has a line that opens or closes a fence.
-func holdsFence(content string) bool {
-	for _, line := range strings.Split(strings.ReplaceAll(content, "\r\n", "\n"), "\n") {
-		if strings.HasPrefix(strings.TrimLeft(line, " "), "```") {
-			return true
-		}
-	}
-	return false
-}
-
 // normalizeContent puts code block content in the one shape a round trip can be
 // compared in: every line ending resolved to "\n", and the trailing one dropped.
 //
@@ -1283,21 +1265,77 @@ func normalizeContent(s string) string {
 	return strings.TrimRight(s, "\n")
 }
 
-// TestACodeBlockEndsAtAFenceInItsContent pins the limitation FuzzCodeBlockContent
-// skips. CodeBlocks writes a three backtick fence, so content holding a line of
-// three backticks closes the block early and everything after it renders as
-// prose. Callers whose content can hold a fence have to say so themselves; this
-// test exists so the limitation is a stated one rather than a surprise.
-func TestACodeBlockEndsAtAFenceInItsContent(t *testing.T) {
+// TestAQuotedCodeBlockHoldsATabbedFence puts a code block in a quote. "> " leaves
+// a tab only two columns to fill, so a fence behind a tab, which is too far
+// indented to close a block at the top level, closes one there.
+func TestAQuotedCodeBlockHoldsATabbedFence(t *testing.T) {
 	t.Parallel()
 
-	document := build(t, func(m *markdown.Markdown) *markdown.Markdown {
-		return m.CodeBlocks(markdown.SyntaxHighlightMermaid, "before\n```\nafter")
-	})
+	code := markdown.NewMarkdown(nil).CodeBlocks(markdown.SyntaxHighlightGo, "a\n\t```\nb").String()
+	root, _ := parse(t, build(t, func(m *markdown.Markdown) *markdown.Markdown { return m.Blockquote(code) }))
+	quote := firstOfKind(t, root, ast.KindBlockquote)
+	if got := quote.ChildCount(); got != 1 || quote.FirstChild().Kind() != ast.KindFencedCodeBlock {
+		t.Errorf("the quote holds %d blocks starting with %v, want one code block", got, quote.FirstChild().Kind())
+	}
+}
 
-	root, _ := parse(t, document)
-	if got := len(nodesOfKind(root, ast.KindFencedCodeBlock)); got < 2 {
-		t.Errorf("parsed %d fenced code blocks, want at least 2: the limitation this test documents no longer holds", got)
+// TestACodeBlockHoldsAFenceInItsContent checks the fence CodeBlocks picks, and
+// that a parser reads the document back as one block holding all of the content.
+// The fence stays at three backticks whenever no line would close it, so those
+// documents keep the bytes they had before CodeBlocks looked at its content.
+func TestACodeBlockHoldsAFenceInItsContent(t *testing.T) {
+	t.Parallel()
+
+	for name, tt := range map[string]struct {
+		content string
+		fence   int
+	}{
+		"no backticks":              {"plain", 3},
+		"empty":                     {"", 3},
+		"two backticks":             {"``", 3},
+		"fence":                     {"before\n```\nafter", 4},
+		"whole markdown block":      {"```go\nx := 1\n```\n# not a heading", 4},
+		"longer fence":              {"a\n`````\nb", 6},
+		"longest of several":        {"```\n``````\n````", 7},
+		"three spaces":              {"   ```\nb", 4},
+		"four spaces":               {"    ```\nb", 3},
+		"fence after indented":      {"    ```\n```\nb", 4},
+		"tab before":                {"\t```\nb", 4},
+		"space and tab before":      {" \t```\nb", 4},
+		"three spaces and a tab":    {"   \t```\nb", 3},
+		"tab and two spaces":        {"\t  ```\nb", 4},
+		"two tabs before":           {"\t\t```\nb", 3},
+		"spaces and tabs after":     {"``` \t \nb", 4},
+		"info string":               {"```go\nb", 3},
+		"inline code":               {"use ``` here\nb", 3},
+		"text before":               {"x```\nb", 3},
+		"tilde fence":               {"~~~\nb", 3},
+		"CRLF":                      {"a\r\n```\r\nb", 4},
+		"lone CR":                   {"a\r```\rb", 4},
+		"first and last line":       {"```", 4},
+		"no-break space is content": {"```\u00a0\nb", 3},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			document := build(t, func(m *markdown.Markdown) *markdown.Markdown {
+				return m.CodeBlocks(markdown.SyntaxHighlightText, tt.content).PlainText("end")
+			})
+			fence := strings.Repeat("`", tt.fence)
+			lf := internal.LineFeed()
+			if want := fence + "text" + lf + tt.content + lf + fence + lf + "end" + lf; document != want {
+				t.Errorf("document = %q, want %q", document, want)
+			}
+
+			root, source := parse(t, document)
+			blocks := nodesOfKind(root, ast.KindFencedCodeBlock)
+			if len(blocks) != 1 {
+				t.Fatalf("parsed %d code blocks, want 1:\n%s", len(blocks), document)
+			}
+			if got := normalizeContent(string(blocks[0].Lines().Value(source))); got != normalizeContent(tt.content) {
+				t.Errorf("content came back as %q, want %q", got, tt.content)
+			}
+		})
 	}
 }
 
