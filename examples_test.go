@@ -816,7 +816,7 @@ func ExampleMarkdown_RedBadgef() {
 	_ = md.NewMarkdown(os.Stdout).RedBadgef("coverage %d%%", 96).Build()
 
 	// Output:
-	// ![Badge](https://img.shields.io/badge/coverage 96%-red)
+	// ![Badge](https://img.shields.io/badge/coverage%2096%25-red)
 }
 
 // ExampleMarkdown_YellowBadge writes a yellow badge, which is an image served by
@@ -833,7 +833,7 @@ func ExampleMarkdown_YellowBadgef() {
 	_ = md.NewMarkdown(os.Stdout).YellowBadgef("coverage %d%%", 96).Build()
 
 	// Output:
-	// ![Badge](https://img.shields.io/badge/coverage 96%-yellow)
+	// ![Badge](https://img.shields.io/badge/coverage%2096%25-yellow)
 }
 
 // ExampleMarkdown_GreenBadge writes a green badge, which is an image served by
@@ -850,7 +850,7 @@ func ExampleMarkdown_GreenBadgef() {
 	_ = md.NewMarkdown(os.Stdout).GreenBadgef("coverage %d%%", 96).Build()
 
 	// Output:
-	// ![Badge](https://img.shields.io/badge/coverage 96%-green)
+	// ![Badge](https://img.shields.io/badge/coverage%2096%25-green)
 }
 
 // ExampleMarkdown_BlueBadge writes a blue badge, which is an image served by
@@ -867,7 +867,7 @@ func ExampleMarkdown_BlueBadgef() {
 	_ = md.NewMarkdown(os.Stdout).BlueBadgef("coverage %d%%", 96).Build()
 
 	// Output:
-	// ![Badge](https://img.shields.io/badge/coverage 96%-blue)
+	// ![Badge](https://img.shields.io/badge/coverage%2096%25-blue)
 }
 
 // ExampleBold returns the inline markup rather than writing it, so it can be

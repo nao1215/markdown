@@ -1,3 +1,11 @@
+## [v1.3.2](https://github.com/nao1215/markdown/compare/v1.3.1...v1.3.2) (2026-12-24)
+
+This release fixes a vulnerability in the badge methods. The output changes only for badge text that holds a character the URL cannot hold. No exported symbol changes.
+
+### Security
+
+* `RedBadge`, `YellowBadge`, `GreenBadge`, `BlueBadge` and their `f` variants wrote their text into the badge URL as is. Text from a third party that held a `)` could end the URL and add links and images of its own. A space or a parenthesis, as in `coverage 96%`, made the badge render as plain text. Characters that cannot stand in the URL are now percent-encoded. Dashes, underscores and text that is already percent-encoded are written as before.
+
 ## [v1.3.1](https://github.com/nao1215/markdown/compare/v1.3.0...v1.3.1) (2026-12-22)
 
 This release fixes output from `CodeBlocks` and `CustomTable` that rendered wrongly or varied with the environment, which the v1 stability note allows in a patch release. It also lowers the required Go version to 1.23. No exported symbol changes. If you commit generated documents, check the padding of `CustomTable` tables after updating.
