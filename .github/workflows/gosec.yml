@@ -30,6 +30,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Run Gosec Security Scanner
-        uses: securego/gosec@d33c626dee2cdb3ecf02a6944cd2c48b98ac4abb # v2.30.0 action image fix
+        uses: securego/gosec@c86fdfeb2a5213665d482b0debe0b44d586a8903 # v2.30.0 action image fix
         with:
           args: --exclude-dir=examples --exclude-dir=aws ./...
